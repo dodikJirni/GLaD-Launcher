@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 104 96" class="gladik standby">
+<defs>
+ <linearGradient id="shell" x1="0" y1="0" x2=".35" y2="1"><stop stop-color="#fff"/><stop offset=".66" stop-color="#e9e5ff"/><stop offset="1" stop-color="#9488be"/></linearGradient>
+ <radialGradient id="eye"><stop stop-color="#fffce3"/><stop offset=".6" stop-color="#ffdb80"/><stop offset="1" stop-color="#ee8c3d"/></radialGradient>
+</defs>
+<g class="float"><path d="M41 79Q42 93 62 90L68 80Z" fill="#9986c7"/>
+<path d="M19 36Q0 29 4 50L10 67Q14 76 24 65M85 36Q104 29 100 50L94 67Q90 76 80 65" fill="url(#shell)"/>
+<path d="M15 47 Q17 20 47 20 L59 20 Q90 21 90 49 L87 65 Q82 83 53 84 Q23 83 17 65Z" fill="url(#shell)"/>
+<path d="M23 47Q25 33 48 33L61 33Q83 33 82 51L80 61Q78 72 53 73Q27 73 24 60Z" fill="#211e36"/>
+<path d="M29 46Q32 36 57 37" fill="none" stroke="#585475" stroke-width="2.5" stroke-linecap="round"/>
+<g class="optic"><circle cx="53" cy="53" r="16" fill="#151122" stroke="#55475d" stroke-width="2"/>
+<circle cx="53" cy="53" r="11" fill="url(#eye)"/><circle cx="56" cy="49" r="3.5" fill="#fff"/></g>
+<path class="crown" d="M37 20 34 6 44 12 52 2 60 12 70 6 67 20Z" fill="#dbbaff" stroke="#f0e4ff" stroke-linejoin="round" stroke-width="2"/>
+<path d="M44 77h16" stroke="#736691" stroke-linecap="round" stroke-width="2"/></g></svg>
