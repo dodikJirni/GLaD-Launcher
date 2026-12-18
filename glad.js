@@ -8,23 +8,122 @@ const descriptions = [
 ];
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const root = document.documentElement;
+// This URL opt-in affects only the current page. It never writes a system or browser preference.
+const fullMotion = new URLSearchParams(location.search).get("motion") === "on";
+root.classList.toggle("full-motion", fullMotion);
+const fadesOnly = () => reduced.matches && !fullMotion;
 const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
 const screenImage = document.querySelector("#screen");
 const panel = document.querySelector("#screen-panel");
+const track = tabs[0].parentElement;
+const nav = document.querySelector("nav");
+const ease = "cubic-bezier(.2,.76,.23,1)";
+const canAnimate = () => typeof Element.prototype.animate === "function";
+const running = new Map();
+function transition(element, frames, duration, delay = 0, finish) {
+  running.get(element)?.cancel();
+  if (fadesOnly()) {
+    frames = frames.map(({ opacity, offset }) => (offset == null ? { opacity } : { opacity, offset }));
+    duration = Math.min(420, duration);
+  }
+  const animation = element.animate(frames, { duration, delay, easing: ease, fill: "both" });
+  running.set(element, animation);
+  animation.onfinish = animation.oncancel = () => {
+    if (running.get(element) !== animation) return;
+    running.delete(element);
+    finish?.();
+    animation.cancel();
+  };
+}
+reduced.addEventListener?.("change", () => {
+  if (fadesOnly()) for (const animation of running.values()) animation.finish();
+});
+function marker(container, item) {
+  if (!item || !item.offsetWidth) {
+    container.classList.remove("gliding");
+    return;
+  }
+  container.style.setProperty("--marker-x", item.offsetLeft + "px");
+  container.style.setProperty("--marker-width", item.offsetWidth + "px");
+  container.classList.add("gliding");
+}
+function animateScreen(direction) {
+  const old = panel.querySelector(".leaving");
+  if (old) {
+    running.get(old)?.cancel();
+    old.remove();
+  }
+  const previous = screenImage.cloneNode(false);
+  previous.removeAttribute("id");
+  previous.className = "leaving";
+  previous.alt = "";
+  previous.setAttribute("aria-hidden", "true");
+  screenImage.before(previous);
+  transition(
+    previous,
+    [
+      { opacity: 1, transform: "none" },
+      { opacity: 0, transform: "translateX(" + -direction * 1.75 + "%) scale(.985)" },
+    ],
+    390,
+    0,
+    () => previous.remove(),
+  );
+  transition(
+    screenImage,
+    [
+      { opacity: 0, transform: "translateX(" + direction * 2.5 + "%) scale(.985)" },
+      { opacity: 1, transform: "none" },
+    ],
+    460,
+  );
+  transition(
+    caption,
+    [
+      { opacity: 0, translate: "0 8px" },
+      { opacity: 1, translate: "none" },
+    ],
+    360,
+    55,
+  );
+  transition(
+    counter,
+    [
+      { opacity: 0, translate: "0 -5px" },
+      { opacity: 1, translate: "none" },
+    ],
+    290,
+  );
+}
 let slide = 0,
-  request = 0;
+  request = 0,
+  displayed = 0;
 const counter = document.querySelector("#counter"),
   caption = document.querySelector(".caption p");
 async function display(index) {
   const n = (index + tabs.length) % tabs.length,
     serial = ++request;
+  const direction = index < 0 ? -1 : index >= tabs.length ? 1 : Math.sign(n - displayed);
   slide = n;
+  marker(track, tabs[n]);
+  track.scrollTo({
+    left: tabs[n].offsetLeft - track.clientWidth / 2 + tabs[n].offsetWidth / 2,
+    behavior: fadesOnly() ? "instant" : "smooth",
+  });
+  if (n === displayed) {
+    caption.textContent = descriptions[n];
+    return;
+  }
   const image = new Image();
   image.src = "assets/screen-" + n + ".png";
   try {
     await image.decode();
   } catch {
-    if (serial === request) caption.textContent = "Скриншот не загрузился. Попробуй ещё раз.";
+    if (serial === request) {
+      slide = displayed;
+      marker(track, tabs[displayed]);
+      caption.textContent = "Скриншот не загрузился. Попробуй ещё раз.";
+    }
     return;
   }
   if (serial !== request) return;
@@ -33,23 +132,12 @@ async function display(index) {
     button.tabIndex = i === n ? 0 : -1;
   });
   panel.setAttribute("aria-labelledby", tabs[n].id);
+  if (canAnimate()) animateScreen(direction);
+  displayed = n;
   screenImage.src = image.src;
   screenImage.alt = tabs[n].textContent + " в GLaD Launcher";
-  if (!reduced.matches)
-    screenImage.animate(
-      [
-        { opacity: 0.45, transform: "translateY(4px)" },
-        { opacity: 1, transform: "none" },
-      ],
-      { duration: 270, easing: "ease-out" },
-    );
   counter.textContent = "0" + (n + 1) + " / 06";
   caption.textContent = descriptions[n];
-  const track = tabs[n].parentElement;
-  track.scrollTo({
-    left: tabs[n].offsetLeft - track.offsetLeft - track.clientWidth / 2 + tabs[n].offsetWidth / 2,
-    behavior: reduced.matches ? "instant" : "smooth",
-  });
 }
 tabs.forEach((btn, i) => {
   btn.id = "page-" + i;
@@ -87,30 +175,111 @@ panel.addEventListener(
   { passive: true },
 );
 const navlinks = Array.from(document.querySelectorAll("nav a"));
+let activeLink;
 function updateNav() {
   root.classList.toggle("scrolled", scrollY > 30);
   let current;
   for (const link of navlinks) {
     if (document.querySelector(link.hash).getBoundingClientRect().top < innerHeight * 0.43) current = link;
-    link.removeAttribute("aria-current");
   }
+  if (current === activeLink) return;
+  activeLink?.removeAttribute("aria-current");
   current?.setAttribute("aria-current", "location");
+  activeLink = current;
+  marker(nav, current);
 }
 updateNav();
 addEventListener("scroll", updateNav, { passive: true });
-if ("IntersectionObserver" in window && !reduced.matches) {
+function alignMarkers() {
+  marker(track, tabs[slide]);
+  marker(nav, activeLink);
+}
+alignMarkers();
+if ("ResizeObserver" in window) {
+  const sizing = new ResizeObserver(alignMarkers);
+  for (const item of [nav, track, ...tabs, ...navlinks]) sizing.observe(item);
+} else addEventListener("resize", alignMarkers);
+
+// Start each element when it reaches the viewport, even inside a tall section on mobile.
+if ("IntersectionObserver" in window && canAnimate()) {
+  const reveal = (element, delay = 0) => {
+    if (!element.classList.contains("waiting")) return;
+    observer.unobserve(element);
+    element.classList.remove("waiting");
+    element.closest(".reveal")?.classList.add("shown");
+    if (!canAnimate() || element.matches(":focus-within")) return;
+    transition(
+      element,
+      [
+        { opacity: 0, translate: "0 32px", scale: ".985" },
+        { opacity: 1, offset: 0.76 },
+        { opacity: 1, translate: "none", scale: "1" },
+      ],
+      780,
+      delay,
+    );
+  };
   const observer = new IntersectionObserver(
     (entries) => {
-      for (const e of entries)
-        if (e.isIntersecting) {
-          e.target.classList.add("shown");
-          observer.unobserve(e.target);
-        }
+      entries
+        .filter((e) => e.isIntersecting)
+        .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)
+        .forEach(({ target }, i) => reveal(target, Math.min(150, i * 65)));
     },
-    { threshold: 0.035, rootMargin: "0px 0px -32px" },
+    { threshold: 0.035, rootMargin: "0px 0px -28px" },
   );
-  document.querySelectorAll(".reveal").forEach((el) => observer.observe(el));
-  root.classList.add("motion");
+  const items = ".screenshots > *, .prose > *, .preview, .faq h2, .faq details, .bottom > *, footer > *";
+  for (const el of document.querySelectorAll(items)) {
+    el.classList.add("waiting");
+    observer.observe(el);
+  }
+  document.addEventListener("focusin", (event) => {
+    const el = event.target.closest(".waiting");
+    if (el) reveal(el);
+  });
+}
+
+// Keep the answer in the document until the closing animation finishes.
+for (const details of document.querySelectorAll("details")) {
+  const summary = details.querySelector("summary");
+  const answer = summary.nextElementSibling;
+  summary.addEventListener("click", (event) => {
+    if (!canAnimate() || event.defaultPrevented) return;
+    event.preventDefault();
+    const opening = !details.open || details.classList.contains("closing");
+    const height = details.offsetHeight;
+    const opacity = details.open ? getComputedStyle(answer).opacity : "0";
+    running.get(details)?.cancel();
+    running.get(answer)?.cancel();
+    details.open = true;
+    details.classList.toggle("closing", !opening);
+    details.classList.add("expanding");
+    const finish = () => {
+      details.open = opening;
+      details.classList.remove("expanding", "closing");
+    };
+    const fade = fadesOnly();
+    if (!fade) {
+      const end = opening ? details.offsetHeight : summary.offsetHeight + details.clientTop;
+      transition(
+        details,
+        [{ height: height + "px" }, { height: end + "px" }],
+        opening ? 370 : 285,
+        0,
+        finish,
+      );
+    }
+    transition(
+      answer,
+      [
+        { opacity, translate: opening ? "0 -6px" : "none" },
+        { opacity: opening ? 1 : 0, translate: opening ? "none" : "0 -6px" },
+      ],
+      opening ? 275 : fade ? 190 : 285,
+      opening ? 35 : 0,
+      fade ? finish : undefined,
+    );
+  });
 }
 // Keep the same-origin installer usable when GitHub's API is unavailable.
 async function latest() {
