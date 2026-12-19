@@ -11,8 +11,8 @@
     />
     <link rel="icon" href="assets/icon.png" />
     <link rel="preload" href="assets/ru.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="glad.css?v=motion1" />
-    <script defer src="glad.js?v=122"></script>
+    <link rel="stylesheet" href="glad.css?v=123" />
+    <script defer src="glad.js?v=123"></script>
   </head>
   <body>
     <svg class="symbols" aria-hidden="true">
@@ -34,7 +34,7 @@
           <a href="#screens">Лаунчер</a><a href="#gladik">GLaDik</a><a href="#clothes">Скины</a
           ><a href="#qa">Вопросы</a>
         </nav>
-        <a href="downloads/GLaD-Launcher-Setup.exe?v=1.2.2" class="small-download" data-get download
+        <a href="downloads/GLaD-Launcher-Setup.exe?v=1.2.3" class="small-download" data-get download
           ><svg><use href="#down" /></svg> Скачать</a
         >
       </div>
@@ -54,12 +54,12 @@
             <p class="kicker">Для Minecraft Java Edition</p>
             <h1>GLaD Launcher</h1>
             <p class="lead">Выбирай моды, примеряй скины и делись готовыми сборками с друзьями.</p>
-            <a href="downloads/GLaD-Launcher-Setup.exe?v=1.2.2" download class="download" data-get
+            <a href="downloads/GLaD-Launcher-Setup.exe?v=1.2.3" download class="download" data-get
               ><svg><use href="#windows" /></svg>Скачать для Windows</a
             >
             <p class="spec">
-              Версия <span data-version>1.2.2</span><i></i>Windows 10 и 11, x64<i></i
-              ><span data-size>29,5 МБ</span>
+              Версия <span data-version>1.2.3</span><i></i>Windows 10 и 11, x64<i></i
+              ><span data-size>59,8 МБ</span>
             </p>
           </div>
           <a href="#screens" class="scroll"
@@ -107,25 +107,54 @@
         <div class="prose">
           <img class="robot" src="assets/gladik.svg" width="92" height="85" alt="GLaDik" />
           <h2>Спроси GLaDik</h2>
-          <p>
-            Напиши, во что хочется поиграть. GLaDik проверит версии модов на Modrinth. Посмотри список и
-            оставь то, что нравится.
-          </p>
-          <p>
-            Игра вылетела? Помощник разберёт лог и предложит отключить проблемный мод. Файл останется в
-            сборке.
-          </p>
+          <div class="assistant-mode" role="group" aria-label="Примеры работы GLaDik" hidden>
+            <button type="button" aria-pressed="true" aria-controls="assistant-example" data-example="pack">
+              Подбор сборки
+            </button>
+            <button type="button" aria-pressed="false" aria-controls="assistant-example" data-example="log">
+              Разбор лога
+            </button>
+          </div>
+          <div id="assistant-example" aria-live="polite">
+            <div data-copy="pack">
+              <p>
+                Напиши «Хочу полететь к звёздам без шейдеров». GLaDik подберёт моды для космических
+                путешествий и проверит их версии на Modrinth.
+              </p>
+              <p>У каждого дополнения есть описание. Сними галочки с лишнего и нажми «Создать сборку».</p>
+            </div>
+            <div data-copy="log" hidden>
+              <p>
+                Если игра вылетела, открой «Последний запуск» или выбери файл с ошибкой. GLaDik покажет важную
+                строку и объяснит, что можно сделать.
+              </p>
+              <p>
+                Логи остаются на компьютере. Если причина в конкретном моде, его можно отключить и позже
+                включить обратно.
+              </p>
+            </div>
+          </div>
           <a href="#qa" class="text-link"
-            >Как работает подбор <svg><use href="#arrow" /></svg
+            >Как это работает <svg><use href="#arrow" /></svg
           ></a>
         </div>
         <div class="preview">
           <img
             loading="lazy"
             src="assets/plan.png"
-            alt="GLaDik предлагает моды для Fabric 1.20.1"
+            alt="GLaDik подбирает дополнения для полёта к звёздам"
             width="1280"
             height="800"
+            data-shot="pack"
+          />
+          <img
+            loading="lazy"
+            src="assets/diagnose.png"
+            alt="GLaDik показывает, какая версия Sodium нужна для Iris"
+            width="1280"
+            height="800"
+            data-shot="log"
+            hidden
           />
         </div>
       </section>
@@ -136,7 +165,10 @@
             Найди скин по нику или тегу в каталоге Ely.by. Поверни персонажа, рассмотри со всех сторон и нажми
             «Скачать».
           </p>
-          <p>Скин появится в гардеробе и сразу на персонаже в главном меню.</p>
+          <p>
+            Скин появится в гардеробе и на главной. При следующем запуске игры локальный профиль наденет его.
+            Чтобы вернуться к Стиву, выбери его в гардеробе.
+          </p>
         </div>
         <div class="preview">
           <img
@@ -177,9 +209,9 @@
           <details>
             <summary>Как GLaDik подбирает моды?</summary>
             <p>
-              По умолчанию лаунчер разбирает запрос на компьютере и сверяет проекты с каталогом Modrinth. На
-              совместимом ПК можно подключить встроенную в Chrome модель Gemini Nano без ключа. При первом
-              запуске Chrome может загрузить модель и переводчик. Логи остаются на компьютере.
+              RuBERT-tiny2 уже в установщике. Она распознаёт тему запроса на твоём компьютере. Если укажешь
+              версию игры или загрузчик, GLaDik учтёт их при подборе. Для проверки и скачивания файлов из
+              Modrinth нужен интернет. Отдельная регистрация и ключ не нужны.
             </p>
           </details>
           <details>
@@ -209,8 +241,8 @@
       <section id="download" class="wrap bottom reveal">
         <img src="assets/crown.svg" alt="" width="58" height="58" />
         <h2>GLaD Launcher</h2>
-        <p>Версия <span data-version>1.2.2</span> для Windows 10 и 11, x64</p>
-        <a class="download" data-get download href="downloads/GLaD-Launcher-Setup.exe?v=1.2.2"
+        <p>Версия <span data-version>1.2.3</span> для Windows 10 и 11, x64</p>
+        <a class="download" data-get download href="downloads/GLaD-Launcher-Setup.exe?v=1.2.3"
           ><svg><use href="#windows" /></svg>Скачать для Windows</a
         >
         <a
@@ -220,7 +252,7 @@
         >
         <details class="checksum">
           <summary>Проверить SHA-256</summary>
-          <code data-hash>8f917d682e62151e16b60dce00307595e91d639740896a3f5d4b49b90cc0b238</code>
+          <code data-hash>86b065888ad0be38069417751cc12590292035d077ca5b33b5f9d143474bb552</code>
         </details>
       </section>
     </main>

@@ -281,6 +281,39 @@ for (const details of document.querySelectorAll("details")) {
     );
   });
 }
+// Keep the section height stable when a shorter explanation is selected.
+const examples = document.querySelector(".assistant-mode");
+const exampleButtons = Array.from(examples.querySelectorAll("button"));
+function showExample(key) {
+  for (const button of exampleButtons)
+    button.setAttribute("aria-pressed", String(button.dataset.example === key));
+  for (const item of document.querySelectorAll("#gladik [data-copy], #gladik [data-shot]")) {
+    item.hidden = (item.dataset.copy || item.dataset.shot) !== key;
+    if (item.hidden || !canAnimate()) continue;
+    transition(
+      item,
+      [
+        { opacity: 0, translate: "0 9px" },
+        { opacity: 1, translate: "0 0" },
+      ],
+      340,
+    );
+  }
+}
+examples.hidden = false;
+for (const button of exampleButtons) {
+  button.addEventListener("click", () => {
+    if (button.getAttribute("aria-pressed") !== "true") showExample(button.dataset.example);
+  });
+}
+examples.addEventListener("keydown", (event) => {
+  if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+  event.preventDefault();
+  const next = exampleButtons.find((button) => button.getAttribute("aria-pressed") !== "true");
+  next.focus({ preventScroll: true });
+  next.click();
+});
+
 // Keep the same-origin installer usable when GitHub's API is unavailable.
 async function latest() {
   if (!location.protocol.startsWith("http")) return;
