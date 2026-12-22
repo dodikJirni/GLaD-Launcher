@@ -11,14 +11,26 @@
     />
     <link rel="icon" href="assets/icon.png" />
     <link rel="preload" href="assets/ru.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="glad.css?v=123" />
-    <script defer src="glad.js?v=123"></script>
+    <link rel="stylesheet" href="glad.css?v=1.2.5" />
+    <script defer src="glad.js?v=1.2.5"></script>
   </head>
   <body>
     <svg class="symbols" aria-hidden="true">
       <defs>
         <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6" /></symbol>
         <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></symbol>
+        <symbol id="expand" viewBox="0 0 24 24">
+          <path d="M15 4h5v5M20 4l-6 6M9 20H4v-5M4 20l6-6" />
+        </symbol>
+        <symbol id="x" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6" /></symbol>
+        <symbol id="zoom" viewBox="0 0 24 24">
+          <circle cx="10.5" cy="10.5" r="6.5" />
+          <path d="m16 16 5 5M8 10.5h5M10.5 8v5" />
+        </symbol>
+        <symbol id="fit" viewBox="0 0 24 24">
+          <circle cx="10.5" cy="10.5" r="6.5" />
+          <path d="m16 16 5 5M8 10.5h5" />
+        </symbol>
         <symbol id="windows" viewBox="0 0 24 24">
           <path fill="currentColor" stroke="none" d="M2 2h9v9H2zm11 0h9v9h-9zM2 13h9v9H2zm11 0h9v9h-9z" />
         </symbol>
@@ -30,12 +42,23 @@
         <a href="#home" class="brand"
           ><img src="assets/crown.svg" alt="" width="36" height="36" />GLaD Launcher</a
         >
-        <nav aria-label="По странице">
+        <button class="menu" aria-label="Открыть меню" aria-expanded="false" aria-controls="sections" hidden>
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M3 8h18" />
+            <path d="M3 16h18" />
+          </svg>
+        </button>
+        <nav id="sections" aria-label="По странице">
           <a href="#screens">Лаунчер</a><a href="#gladik">GLaDik</a><a href="#clothes">Скины</a
           ><a href="#qa">Вопросы</a>
         </nav>
-        <a href="downloads/GLaD-Launcher-Setup.exe?v=1.2.4" class="small-download" data-get download
-          ><svg><use href="#down" /></svg> Скачать</a
+        <a
+          href="downloads/GLaD-Launcher-Setup.exe?v=1.2.5"
+          class="small-download"
+          data-get
+          download
+          aria-label="Скачать GLaD Launcher для Windows"
+          ><svg><use href="#down" /></svg><span>Скачать</span></a
         >
       </div>
     </header>
@@ -53,13 +76,15 @@
           <div class="intro-text">
             <p class="kicker">Для Minecraft Java Edition</p>
             <h1>GLaD Launcher</h1>
-            <p class="lead">Выбирай моды, примеряй скины и делись готовыми сборками с друзьями.</p>
-            <a href="downloads/GLaD-Launcher-Setup.exe?v=1.2.4" download class="download" data-get
+            <p class="lead">
+              Подбирай моды для своей версии игры, примеряй скины и делись сборками с друзьями.
+            </p>
+            <a href="downloads/GLaD-Launcher-Setup.exe?v=1.2.5" download class="download" data-get
               ><svg><use href="#windows" /></svg>Скачать для Windows</a
             >
             <p class="spec">
-              Версия <span data-version>1.2.4</span><i></i>Windows 10 и 11, x64<i></i
-              ><span data-size>59,9 МБ</span>
+              Версия <span data-version>1.2.5</span><i></i>Windows 10 и 11, x64<i></i
+              ><span data-size>60,9 МБ</span>
             </p>
           </div>
           <a href="#screens" class="scroll"
@@ -83,7 +108,7 @@
         <div class="monitor pane" role="tabpanel" id="screen-panel">
           <img
             id="screen"
-            src="assets/screen-0.png"
+            src="assets/screen-0.png?v=1.2.5"
             alt="Главное меню GLaD Launcher"
             width="1672"
             height="941"
@@ -118,19 +143,22 @@
           <div id="assistant-example" aria-live="polite">
             <div data-copy="pack">
               <p>
-                Напиши «Хочу полететь к звёздам без шейдеров». GLaDik подберёт моды для космических
-                путешествий и проверит их версии на Modrinth.
+                Напиши «Сделай сборку с танками». GLaDik найдёт моды с боевой техникой на Modrinth и проверит,
+                есть ли файлы для твоей версии Minecraft и загрузчика.
               </p>
-              <p>У каждого дополнения есть описание. Сними галочки с лишнего и нажми «Создать сборку».</p>
+              <p>
+                Хочешь другой мод? Нажми «Ещё вариант». Когда выберешь подходящий, убери лишнее из списка
+                и нажми «Создать сборку».
+              </p>
             </div>
             <div data-copy="log" hidden>
               <p>
-                Если игра вылетела, открой «Последний запуск» или выбери файл с ошибкой. GLaDik покажет важную
-                строку и объяснит, что можно сделать.
+                После сбоя нажми «Спросить GLaDik». Помощник сверит отчёт с журналами игры, покажет важные
+                строки и подскажет, что проверить.
               </p>
               <p>
-                Логи остаются на компьютере. Если причина в конкретном моде, его можно отключить и позже
-                включить обратно.
+                Уже запускал игру снова? Открой «Разобрать лог» и выбери «Последний вылет». Логи остаются на
+                твоём компьютере.
               </p>
             </div>
           </div>
@@ -141,16 +169,16 @@
         <div class="preview">
           <img
             loading="lazy"
-            src="assets/plan.png"
-            alt="GLaDik подбирает дополнения для полёта к звёздам"
+            src="assets/plan.png?v=1.2.5"
+            alt="GLaDik подобрал моды для сборки с танками"
             width="1280"
             height="800"
             data-shot="pack"
           />
           <img
             loading="lazy"
-            src="assets/diagnose.png"
-            alt="GLaDik показывает, какая версия Sodium нужна для Iris"
+            src="assets/diagnose.png?v=1.2.5"
+            alt="Разбор ошибки Minecraft с подсказками GLaDik"
             width="1280"
             height="800"
             data-shot="log"
@@ -173,7 +201,7 @@
         <div class="preview">
           <img
             loading="lazy"
-            src="assets/outfits.png"
+            src="assets/outfits.png?v=1.2.5"
             alt="Примерка скина из каталога Ely.by"
             width="1280"
             height="800"
@@ -209,9 +237,9 @@
           <details>
             <summary>Как GLaDik подбирает моды?</summary>
             <p>
-              RuBERT-tiny2 уже в установщике. Она распознаёт тему запроса на твоём компьютере. Если укажешь
-              версию игры или загрузчик, GLaDik учтёт их при подборе. Для проверки и скачивания файлов из
-              Modrinth нужен интернет. Отдельная регистрация и ключ не нужны.
+              Встроенная модель RuBERT-tiny2 помогает распознать тему запроса на твоём компьютере. GLaDik ищет
+              дополнения в каталоге Modrinth и проверяет доступные версии файлов. Для поиска и скачивания
+              нужен интернет. Регистрация и ключ не нужны.
             </p>
           </details>
           <details>
@@ -241,8 +269,8 @@
       <section id="download" class="wrap bottom reveal">
         <img src="assets/crown.svg" alt="" width="58" height="58" />
         <h2>GLaD Launcher</h2>
-        <p>Версия <span data-version>1.2.4</span> для Windows 10 и 11, x64</p>
-        <a class="download" data-get download href="downloads/GLaD-Launcher-Setup.exe?v=1.2.4"
+        <p>Версия <span data-version>1.2.5</span> для Windows 10 и 11, x64</p>
+        <a class="download" data-get download href="downloads/GLaD-Launcher-Setup.exe?v=1.2.5"
           ><svg><use href="#windows" /></svg>Скачать для Windows</a
         >
         <a
@@ -252,13 +280,27 @@
         >
         <details class="checksum">
           <summary>Проверить SHA-256</summary>
-          <code data-hash>e8dae3abd5fc54f49ce808bb0c18f99f6867bcce1e057d382d45a442c3be1f45</code>
+          <code data-hash>e10e274c830de3dbce52370785a03cadf8de40f2816cbdb1a467cd2dd6b2281c</code>
         </details>
       </section>
     </main>
     <footer class="wrap">
       <p>Независимый проект. GLaD Launcher не связан с Mojang Studios или Microsoft и не одобрен ими.</p>
-      <a href="#home">Наверх ↑</a>
+      <a href="#home"
+        >Наверх <svg><use href="#arrow" /></svg
+      ></a>
     </footer>
+    <dialog id="viewer" aria-labelledby="viewer-label">
+      <div class="viewer-actions pane">
+        <span id="viewer-label"></span>
+        <button data-zoom aria-label="Увеличить" aria-pressed="false">
+          <svg><use href="#zoom" /></svg>
+        </button>
+        <button data-dismiss aria-label="Закрыть" autofocus>
+          <svg><use href="#x" /></svg>
+        </button>
+      </div>
+      <div class="viewer-image" tabindex="0" role="region" aria-label="Скриншот"></div>
+    </dialog>
   </body>
 </html>

@@ -1,10 +1,10 @@
 const descriptions = [
   "Выбирай сборку и запускай Minecraft. Во время игры кнопка «Играть» меняется на «Закрыть».",
   "Магазин подбирает файлы под версию игры и загрузчик. Моды и шейдеры можно искать по названию.",
-  "Отдельная папка для каждого мира с его модами и настройками. Передай готовую сборку другу в ZIP.",
+  "У каждой сборки свои миры, моды и настройки. Поделись готовой сборкой с другом в ZIP.",
   "Загружай свои скины или выбирай из каталога Ely.by. Чтобы рассмотреть скин, поверни модель мышью.",
   "Переключай локальные профили. Выбранный ник появится в игре и на серверах с поддержкой таких профилей.",
-  "Настраивай громкость музыки и щелчков отдельно. Пока идёт игра, музыка в лаунчере на паузе.",
+  "Настраивай громкость музыки и звуков интерфейса отдельно. Пока идёт игра, музыка в лаунчере на паузе.",
 ];
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const root = document.documentElement;
@@ -12,11 +12,34 @@ const root = document.documentElement;
 const fullMotion = new URLSearchParams(location.search).get("motion") === "on";
 root.classList.toggle("full-motion", fullMotion);
 const fadesOnly = () => reduced.matches && !fullMotion;
+// Move just the rim reflection. Never transform or crop screenshot pixels.
+if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
+  for (const pane of document.querySelectorAll(".bar, .monitor, .preview")) {
+    let frame;
+    pane.addEventListener("pointermove", (event) => {
+      if (fadesOnly()) return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const bounds = pane.getBoundingClientRect();
+        pane.style.setProperty("--light-x", Math.round(event.clientX - bounds.left) + "px");
+        pane.style.setProperty("--light-y", Math.round(event.clientY - bounds.top) + "px");
+      });
+    });
+    pane.addEventListener("pointerleave", () => {
+      cancelAnimationFrame(frame);
+      pane.style.removeProperty("--light-x");
+      pane.style.removeProperty("--light-y");
+    });
+  }
+}
 const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
 const screenImage = document.querySelector("#screen");
 const panel = document.querySelector("#screen-panel");
 const track = tabs[0].parentElement;
 const nav = document.querySelector("nav");
+const examples = document.querySelector(".assistant-mode");
+const exampleButtons = Array.from(examples.querySelectorAll("button"));
+const menu = document.querySelector(".menu");
 const ease = "cubic-bezier(.2,.76,.23,1)";
 const canAnimate = () => typeof Element.prototype.animate === "function";
 const running = new Map();
@@ -44,6 +67,8 @@ function marker(container, item) {
     return;
   }
   container.style.setProperty("--marker-x", item.offsetLeft + "px");
+  container.style.setProperty("--marker-y", item.offsetTop + "px");
+  container.style.setProperty("--marker-height", item.offsetHeight + "px");
   container.style.setProperty("--marker-width", item.offsetWidth + "px");
   container.classList.add("gliding");
 }
@@ -95,6 +120,7 @@ function animateScreen(direction) {
     290,
   );
 }
+const galleryQuery = new URL(document.getElementById("screen").src).search;
 let slide = 0,
   request = 0,
   displayed = 0;
@@ -115,7 +141,7 @@ async function display(index) {
     return;
   }
   const image = new Image();
-  image.src = "assets/screen-" + n + ".png";
+  image.src = "assets/screen-" + n + ".png" + galleryQuery;
   try {
     await image.decode();
   } catch {
@@ -175,6 +201,34 @@ panel.addEventListener(
   { passive: true },
 );
 const navlinks = Array.from(document.querySelectorAll("nav a"));
+menu.hidden = false;
+function setMenu(open) {
+  menu.setAttribute("aria-expanded", String(open));
+  menu.setAttribute("aria-label", open ? "Закрыть меню" : "Открыть меню");
+  if (open && canAnimate())
+    transition(
+      nav,
+      [
+        { opacity: 0, translate: "0 -6px", scale: ".98" },
+        { opacity: 1, translate: "none", scale: "1" },
+      ],
+      260,
+    );
+}
+menu.addEventListener("click", () => setMenu(menu.getAttribute("aria-expanded") !== "true"));
+document.addEventListener("click", (event) => {
+  if (!menu.contains(event.target) && menu.getAttribute("aria-expanded") === "true") setMenu(false);
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && menu.getAttribute("aria-expanded") === "true") {
+    setMenu(false);
+    menu.focus({ preventScroll: true });
+  }
+});
+document.addEventListener("focusin", (event) => {
+  if (!event.target.closest(".bar") && menu.getAttribute("aria-expanded") === "true") setMenu(false);
+});
+matchMedia("(max-width:740px)").addEventListener?.("change", () => setMenu(false));
 let activeLink;
 function updateNav() {
   root.classList.toggle("scrolled", scrollY > 30);
@@ -193,11 +247,15 @@ addEventListener("scroll", updateNav, { passive: true });
 function alignMarkers() {
   marker(track, tabs[slide]);
   marker(nav, activeLink);
+  marker(
+    examples,
+    exampleButtons.find((el) => el.getAttribute("aria-pressed") === "true"),
+  );
 }
 alignMarkers();
 if ("ResizeObserver" in window) {
   const sizing = new ResizeObserver(alignMarkers);
-  for (const item of [nav, track, ...tabs, ...navlinks]) sizing.observe(item);
+  for (const item of [nav, track, ...tabs, ...navlinks, ...exampleButtons]) sizing.observe(item);
 } else addEventListener("resize", alignMarkers);
 
 // Start each element when it reaches the viewport, even inside a tall section on mobile.
@@ -282,11 +340,21 @@ for (const details of document.querySelectorAll("details")) {
   });
 }
 // Keep the section height stable when a shorter explanation is selected.
-const examples = document.querySelector(".assistant-mode");
-const exampleButtons = Array.from(examples.querySelectorAll("button"));
 function showExample(key) {
   for (const button of exampleButtons)
     button.setAttribute("aria-pressed", String(button.dataset.example === key));
+  alignMarkers();
+  if (canAnimate()) {
+    transition(
+      document.querySelector(".robot"),
+      [
+        { opacity: 1, rotate: "0deg" },
+        { opacity: 1, rotate: key === "log" ? "12deg" : "-8deg", offset: 0.42 },
+        { opacity: 1, rotate: "0deg" },
+      ],
+      450,
+    );
+  }
   for (const item of document.querySelectorAll("#gladik [data-copy], #gladik [data-shot]")) {
     item.hidden = (item.dataset.copy || item.dataset.shot) !== key;
     if (item.hidden || !canAnimate()) continue;
@@ -301,6 +369,7 @@ function showExample(key) {
   }
 }
 examples.hidden = false;
+alignMarkers();
 for (const button of exampleButtons) {
   button.addEventListener("click", () => {
     if (button.getAttribute("aria-pressed") !== "true") showExample(button.dataset.example);
@@ -313,6 +382,57 @@ examples.addEventListener("keydown", (event) => {
   next.focus({ preventScroll: true });
   next.click();
 });
+
+// Enlarge the currently visible image only. The gallery stays on its selected tab.
+const viewer = document.querySelector("#viewer");
+const stage = viewer.querySelector(".viewer-image");
+const zoom = viewer.querySelector("[data-zoom]");
+function setZoom(large) {
+  stage.classList.toggle("zoomed", large);
+  zoom.setAttribute("aria-pressed", String(large));
+  zoom.setAttribute("aria-label", large ? "Уместить в окне" : "Увеличить");
+  zoom.querySelector("use").setAttribute("href", large ? "#fit" : "#zoom");
+  stage.scrollTo((stage.scrollWidth - stage.clientWidth) / 2, (stage.scrollHeight - stage.clientHeight) / 2);
+}
+if (typeof viewer.showModal === "function") {
+  for (const frame of document.querySelectorAll(".monitor,.preview")) {
+    const enlarge = document.createElement("button");
+    enlarge.className = "expand-shot pane";
+    enlarge.type = "button";
+    enlarge.setAttribute("aria-label", "Открыть скриншот");
+    enlarge.setAttribute("aria-haspopup", "dialog");
+    enlarge.innerHTML = '<svg aria-hidden="true"><use href="#expand" /></svg>';
+    frame.append(enlarge);
+    frame.classList.add("enlargeable");
+    frame.addEventListener("click", (event) => {
+      if (event.target !== frame && !enlarge.contains(event.target) && !event.target.matches("img")) return;
+      const current = frame.querySelector("img:not([hidden]):not(.leaving)");
+      if (!current?.naturalWidth) return;
+      const img = new Image();
+      img.src = current.currentSrc;
+      img.alt = current.alt;
+      viewer.querySelector("#viewer-label").textContent = img.alt;
+      stage.replaceChildren(img);
+      viewer.showModal();
+      setZoom(false);
+      if (canAnimate())
+        transition(
+          stage,
+          [
+            { opacity: 0, scale: ".975" },
+            { opacity: 1, scale: "1" },
+          ],
+          300,
+        );
+    });
+  }
+  viewer.addEventListener("click", (event) => {
+    if (event.target === viewer || event.target === stage || event.target.closest("[data-dismiss]"))
+      viewer.close();
+    else if (event.target.closest("img,[data-zoom]")) setZoom(!stage.classList.contains("zoomed"));
+  });
+  viewer.addEventListener("close", () => stage.replaceChildren());
+}
 
 // Keep the same-origin installer usable when GitHub's API is unavailable.
 async function latest() {
